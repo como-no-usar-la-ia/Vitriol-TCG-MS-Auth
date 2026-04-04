@@ -1,0 +1,2 @@
+[console_scripts]
+auth-service = auth_service.main:cli
