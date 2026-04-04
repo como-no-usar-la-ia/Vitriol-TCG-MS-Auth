@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from auth_service.config import get_settings
 
-
 _settings = get_settings()
 _engine = None
 _async_session_maker = None

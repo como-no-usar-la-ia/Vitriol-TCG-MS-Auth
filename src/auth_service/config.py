@@ -4,13 +4,12 @@ import os
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
-from pydantic_settings import SettingsConfigDict
-
 from mtcg_common.config import BaseServiceSettings
 from mtcg_common.security.config_validator import (
     is_insecure_default,
 )
+from pydantic import Field, field_validator
+from pydantic_settings import SettingsConfigDict
 
 
 class Settings(BaseServiceSettings):
