@@ -27,6 +27,7 @@ import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from mtcg_common.db.models import AuthUser, Base, Tenant  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import (  # noqa: E402
     AsyncSession,
     async_sessionmaker,
@@ -76,6 +77,7 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
     engine, session_factory = _ensure_engine()
     if not _tablas_creadas:
         async with engine.begin() as conn:
+            await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"'))
             await conn.run_sync(Base.metadata.create_all)
         _tablas_creadas = True
     async with session_factory() as session:
