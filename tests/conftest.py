@@ -51,7 +51,6 @@ TEST_DATABASE_URL = os.environ.get(
     ),
 )
 
-_tablas_creadas = False
 _engine = None
 _session_factory = None
 
@@ -67,19 +66,25 @@ def _ensure_engine():
     return _engine, _session_factory
 
 
+# ── Setup de esquema (autouse) ────────────────────────────────────────
+
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def setup_schema():
+    """Crea extensiones y tablas una vez por sesión de tests."""
+    engine, _ = _ensure_engine()
+    async with engine.begin() as conn:
+        await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"'))
+        await conn.run_sync(Base.metadata.create_all)
+
+
 # ── DB session ───────────────────────────────────────────────────────
 
 
 @pytest_asyncio.fixture
 async def db_session() -> AsyncGenerator[AsyncSession, None]:
     """Sesión de DB para tests contra PostgreSQL real."""
-    global _tablas_creadas
-    engine, session_factory = _ensure_engine()
-    if not _tablas_creadas:
-        async with engine.begin() as conn:
-            await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"'))
-            await conn.run_sync(Base.metadata.create_all)
-        _tablas_creadas = True
+    _, session_factory = _ensure_engine()
     async with session_factory() as session:
         yield session
 
