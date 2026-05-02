@@ -7,7 +7,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth_service.security.jwt import JWTService
+from auth_service.security.jwt import get_jwt_service
 from tests.conftest import create_test_user
 
 # Counter + run_id para emails únicos entre tests Y entre runs
@@ -176,7 +176,7 @@ class TestRevokeToken:
     @pytest.mark.asyncio
     async def test_revoke_nonexistent_token_raises(self, auth_service, db_session):
         from auth_service.services.auth_service import InvalidTokenError
-        jwt_svc = JWTService()
+        jwt_svc = get_jwt_service()
         refresh = jwt_svc.create_refresh_token(uuid4(), uuid4(), "correo-redactado@example.invalid")
         with pytest.raises(InvalidTokenError):
             await auth_service.revoke_token(refresh_token=refresh)

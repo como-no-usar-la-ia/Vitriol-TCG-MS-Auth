@@ -36,7 +36,7 @@ from auth_service.api.schemas import (
     VerifyEmailRequest,
 )
 from auth_service.config import get_settings
-from auth_service.security.jwt import JWTService
+from auth_service.security.jwt import JWTService, get_jwt_service
 from auth_service.security.password import PasswordService
 from auth_service.security.trusted_ip import get_trusted_client_ip
 from auth_service.services.auth_service import (
@@ -115,7 +115,7 @@ async def register(
         # Crear token de verificación de email
         settings = get_settings()
         token = secrets.token_urlsafe(32)
-        token_hash = JWTService().hash_token(token)
+        token_hash = JWTService.hash_token(token)
         expires_at = datetime.now(UTC) + timedelta(
             hours=settings.email_verification_token_expire_hours
         )
@@ -185,7 +185,7 @@ async def login(
         )
 
         # Audit log
-        jwt_svc = JWTService()
+        jwt_svc = get_jwt_service()
         payload = jwt_svc.decode_token(token_pair.access_token)
         await audit_service.log_auth_event(
             event_type="login_success",
@@ -240,7 +240,7 @@ async def refresh(
             request_id=ctx["request_id"],
         )
 
-        jwt_svc = JWTService()
+        jwt_svc = get_jwt_service()
         payload = jwt_svc.decode_token(token_pair.access_token)
         await audit_service.log_auth_event(
             event_type="token_refresh_success",
@@ -285,7 +285,7 @@ async def logout(
     ctx = _get_request_context(request)
 
     # Extraer info del token antes de revocar
-    jwt_svc = JWTService()
+    jwt_svc = get_jwt_service()
     try:
         token_payload = jwt_svc.decode_token(request_data.refresh_token)
         tenant_id = str(token_payload.tenant_id)
@@ -438,7 +438,7 @@ async def forgot_password(
             user_id=user.id, token_type=OTTokenType.PASSWORD_RESET
         )
         token = secrets.token_urlsafe(32)
-        token_hash = JWTService().hash_token(token)
+        token_hash = JWTService.hash_token(token)
         expires_at = datetime.now(UTC) + timedelta(
             minutes=settings.password_reset_token_expire_minutes
         )
@@ -474,7 +474,7 @@ async def reset_password(
     db_session: DbSession,
 ) -> None:
     """Restablecer contraseña con token válido."""
-    token_hash = JWTService().hash_token(request_data.token)
+    token_hash = JWTService.hash_token(request_data.token)
 
     ott = await repo.find_valid_one_time_token(
         token_hash=token_hash,
@@ -513,7 +513,7 @@ async def verify_email(
     db_session: DbSession,
 ) -> None:
     """Verificar email del usuario con token."""
-    token_hash = JWTService().hash_token(request_data.token)
+    token_hash = JWTService.hash_token(request_data.token)
 
     ott = await repo.find_valid_one_time_token(
         token_hash=token_hash,
@@ -565,7 +565,7 @@ async def resend_verification(
             user_id=user.id, token_type=OTTokenType.EMAIL_VERIFICATION
         )
         token = secrets.token_urlsafe(32)
-        token_hash = JWTService().hash_token(token)
+        token_hash = JWTService.hash_token(token)
         expires_at = datetime.now(UTC) + timedelta(
             hours=settings.email_verification_token_expire_hours
         )

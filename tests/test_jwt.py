@@ -5,14 +5,15 @@ from uuid import uuid4
 
 import jwt
 import pytest
+from mtcg_common_security import InvalidTokenError
 
-from auth_service.security.jwt import JWTService, TokenPair
+from auth_service.security.jwt import JWTService, TokenPair, get_jwt_service
 
 
 @pytest.fixture
 def jwt_svc():
     """JWTService con settings de test."""
-    return JWTService()
+    return get_jwt_service()
 
 
 @pytest.fixture
@@ -105,17 +106,18 @@ class TestDecodeToken:
     def test_decode_tampered_token_raises(self, jwt_svc, sample_ids):
         user_id, tenant_id = sample_ids
         token = jwt_svc.create_access_token(user_id, tenant_id, "correo-redactado@example.invalid")
-        with pytest.raises(jwt.InvalidTokenError):
+        with pytest.raises(InvalidTokenError):
             jwt_svc.decode_token(token + "x")
 
     def test_decode_wrong_secret_raises(self, jwt_svc, sample_ids):
         user_id, tenant_id = sample_ids
+        # Secret de ≥32 bytes para HS256 (RFC 7518 §3.2) — distinto del settings.
         token = jwt.encode(
             {"sub": str(user_id), "exp": 9999999999},
-            "wrong-secret",
+            "wrong-secret-padded-to-32-bytes-min",
             algorithm="HS256",
         )
-        with pytest.raises(jwt.InvalidTokenError):
+        with pytest.raises(InvalidTokenError):
             jwt_svc.decode_token(token)
 
     def test_decode_expired_token_raises(self, jwt_svc, sample_ids):
@@ -123,7 +125,7 @@ class TestDecodeToken:
         token = jwt_svc.create_access_token(
             user_id, tenant_id, "correo-redactado@example.invalid", expires_delta=timedelta(seconds=-1)
         )
-        with pytest.raises(jwt.InvalidTokenError):
+        with pytest.raises(InvalidTokenError):
             jwt_svc.decode_token(token)
 
 
@@ -139,7 +141,7 @@ class TestValidateAccessToken:
     def test_refresh_token_rejected(self, jwt_svc, sample_ids):
         user_id, tenant_id = sample_ids
         token = jwt_svc.create_refresh_token(user_id, tenant_id, "correo-redactado@example.invalid")
-        with pytest.raises(jwt.InvalidTokenError, match="not an access"):
+        with pytest.raises(InvalidTokenError, match="no es de tipo access"):
             jwt_svc.validate_access_token(token)
 
 
@@ -155,7 +157,7 @@ class TestValidateRefreshToken:
     def test_access_token_rejected(self, jwt_svc, sample_ids):
         user_id, tenant_id = sample_ids
         token = jwt_svc.create_access_token(user_id, tenant_id, "correo-redactado@example.invalid")
-        with pytest.raises(jwt.InvalidTokenError, match="not a refresh"):
+        with pytest.raises(InvalidTokenError, match="no es de tipo refresh"):
             jwt_svc.validate_refresh_token(token)
 
 

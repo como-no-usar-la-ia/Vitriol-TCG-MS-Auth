@@ -5,7 +5,7 @@ import time
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
-from auth_service.security.jwt import JWTService
+from auth_service.security.jwt import get_jwt_service
 from tests.conftest import create_test_user
 
 # ── Helpers ──────────────────────────────────────────────────────────
@@ -23,7 +23,7 @@ def _unique_email(tag: str = "api") -> str:
 
 def _auth_header(user_id, tenant_id, email="test@test.com", role="user"):
     """Crear header Authorization con JWT válido."""
-    jwt_svc = JWTService()
+    jwt_svc = get_jwt_service()
     token = jwt_svc.create_access_token(user_id, tenant_id, email, role)
     return {"Authorization": f"Bearer {token}"}
 

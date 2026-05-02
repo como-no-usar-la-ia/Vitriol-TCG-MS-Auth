@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 
 from auth_service.config import get_settings
 from auth_service.db.repository import AuthRepository
-from auth_service.security.jwt import JWTService, TokenPair
+from auth_service.security.jwt import TokenPair, get_jwt_service
 from auth_service.security.password import PasswordService
 
 logger = structlog.get_logger()
@@ -98,7 +98,7 @@ class AuthService:
 
     def __init__(self, repo: AuthRepository) -> None:
         self._repo = repo
-        self._jwt = JWTService()
+        self._jwt = get_jwt_service()
         self._password = PasswordService()
         self._settings = get_settings()
 
