@@ -15,6 +15,7 @@ from mtcg_common.db.models import TokenType as OTTokenType
 from auth_service.api.dependencies import (
     AuditServiceDep,
     AuthCurrentUser,
+    AuthOutboxDep,
     AuthRateLimiterDep,
     AuthRepoDep,
     AuthServiceDep,
@@ -46,6 +47,7 @@ from auth_service.services.auth_service import (
     UserInactiveError,
 )
 from auth_service.services.email_service import get_email_service
+from auth_service.services.events import build_user_updated_event
 
 logger = structlog.get_logger()
 router = APIRouter()
@@ -389,6 +391,7 @@ async def update_profile(
     request_data: UpdateProfileRequest,
     user: AuthCurrentUser,
     repo: AuthRepoDep,
+    outbox: AuthOutboxDep,
     db_session: DbSession,
 ) -> UserResponse:
     """Actualizar perfil (full_name, avatar_id)."""
@@ -404,6 +407,14 @@ async def update_profile(
         user_id=db_user.id,
         full_name=request_data.full_name,
         avatar_id=request_data.avatar_id,
+    )
+    await outbox.insert(
+        build_user_updated_event(
+            user_id=updated.id,
+            full_name=updated.full_name,
+            avatar_id=updated.avatar_id,
+            created=False,
+        )
     )
     await db_session.commit()
     return UserResponse.model_validate(updated)

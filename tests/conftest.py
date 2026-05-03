@@ -118,12 +118,14 @@ def client(rate_limiter: AuthRateLimiter) -> Generator[TestClient, None, None]:
 
 @pytest_asyncio.fixture
 async def auth_service(db_session: AsyncSession):
-    """AuthService con sesión de test."""
+    """AuthService con sesión de test (outbox real sobre la misma sesión)."""
+    from auth_service.db.outbox import AuthOutboxRepository  # noqa: E402
     from auth_service.db.repository import AuthRepository  # noqa: E402
     from auth_service.services.auth_service import AuthService  # noqa: E402
 
     repo = AuthRepository(db_session)
-    return AuthService(repo)
+    outbox = AuthOutboxRepository(db_session)
+    return AuthService(repo, outbox)
 
 
 # ── Helpers ──────────────────────────────────────────────────────────

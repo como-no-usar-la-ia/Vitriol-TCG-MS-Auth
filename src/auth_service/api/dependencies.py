@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth_service.database import get_session
+from auth_service.db.outbox import AuthOutboxRepository
 from auth_service.db.repository import AuthRepository
 from auth_service.security import auth_rate_limit
 from auth_service.security.auth_rate_limit import get_auth_rate_limiter
@@ -129,9 +130,19 @@ async def get_auth_repo(session: DbSession) -> AuthRepository:
 AuthRepoDep = Annotated[AuthRepository, Depends(get_auth_repo)]
 
 
-async def get_auth_service(repo: AuthRepoDep) -> AuthService:
-    """Obtener AuthService con repositorio inyectado."""
-    return AuthService(repo)
+async def get_auth_outbox(session: DbSession) -> AuthOutboxRepository:
+    """Obtener AuthOutboxRepository con sesión inyectada."""
+    return AuthOutboxRepository(session)
+
+
+AuthOutboxDep = Annotated[AuthOutboxRepository, Depends(get_auth_outbox)]
+
+
+async def get_auth_service(
+    repo: AuthRepoDep, outbox: AuthOutboxDep,
+) -> AuthService:
+    """Obtener AuthService con repositorio y outbox inyectados."""
+    return AuthService(repo, outbox)
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
@@ -165,6 +176,8 @@ __all__ = [
     "AdminUser",
     "get_auth_repo",
     "AuthRepoDep",
+    "get_auth_outbox",
+    "AuthOutboxDep",
     "get_auth_service",
     "AuthServiceDep",
     "get_audit_service",

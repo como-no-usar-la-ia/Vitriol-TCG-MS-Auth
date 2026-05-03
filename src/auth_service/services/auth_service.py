@@ -13,9 +13,11 @@ from mtcg_common.db.models import AuthUser, Tenant
 from sqlalchemy.exc import IntegrityError
 
 from auth_service.config import get_settings
+from auth_service.db.outbox import AuthOutboxRepository
 from auth_service.db.repository import AuthRepository
 from auth_service.security.jwt import TokenPair, get_jwt_service
 from auth_service.security.password import PasswordService
+from auth_service.services.events import build_user_updated_event
 
 logger = structlog.get_logger()
 
@@ -96,8 +98,13 @@ class AuthService:
     registro, login, refresh, logout, cambio de password, audit logging.
     """
 
-    def __init__(self, repo: AuthRepository) -> None:
+    def __init__(
+        self,
+        repo: AuthRepository,
+        outbox: AuthOutboxRepository,
+    ) -> None:
         self._repo = repo
+        self._outbox = outbox
         self._jwt = get_jwt_service()
         self._password = PasswordService()
         self._settings = get_settings()
@@ -158,6 +165,15 @@ class AuthService:
                 event_type=AuditEvent.REGISTER,
                 event_status="success",
                 metadata=metadata or {},
+            )
+
+            await self._outbox.insert(
+                build_user_updated_event(
+                    user_id=user.id,
+                    full_name=user.full_name,
+                    avatar_id=user.avatar_id,
+                    created=True,
+                )
             )
 
             await self._repo.session.commit()

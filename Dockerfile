@@ -14,6 +14,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Copy shared packages source
 COPY ${PKGS}/mtcg-common/src/mtcg_common /app/mtcg_common/
+COPY ${PKGS}/mtcg-common-security/src/mtcg_common_security /app/mtcg_common_security/
+COPY ${PKGS}/events/src/mtcg_events /app/mtcg_events/
+COPY ${PKGS}/mtcg-nats-common/src/mtcg_nats_common /app/mtcg_nats_common/
 
 # Copy service source
 COPY ${SVC}/src/auth_service /app/auth_service/
@@ -22,7 +25,7 @@ COPY ${SVC}/src/auth_service /app/auth_service/
 COPY ${SVC}/pyproject.toml /tmp/pyproject.toml
 
 # Install external dependencies only
-RUN pip install --no-cache-dir fastapi uvicorn sqlalchemy asyncpg pydantic pydantic-settings click httpx prometheus-client structlog pyjwt bcrypt python-multipart email-validator
+RUN pip install --no-cache-dir fastapi uvicorn sqlalchemy asyncpg nats-py pydantic pydantic-settings click httpx prometheus-client structlog pyjwt bcrypt python-multipart email-validator
 
 # Set PYTHONPATH
 ENV PYTHONPATH=/app

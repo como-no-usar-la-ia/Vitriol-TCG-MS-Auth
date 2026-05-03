@@ -7,7 +7,7 @@ de mtcg_common. Este módulo contiene los modelos propios del Auth Service.
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from mtcg_common.db.models import AuthUser, Base
+from mtcg_common.db.models import AuthUser, Base, OutboxEvent, ProcessedEvent  # noqa: F401
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID

@@ -2,10 +2,13 @@
 name = "auth-service"
 version = "0.1.0"
 description = "Authentication Service for Vitriol TCG"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "mtcg-common",
     "mtcg-common-security",
+    "mtcg-events",
+    "mtcg-nats-common>=0.3.0",
+    "nats-py>=2.7.0",
     "fastapi>=0.104.0",
     "uvicorn[standard]>=0.24.0",
     "sqlalchemy>=2.0",
