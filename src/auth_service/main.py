@@ -92,6 +92,71 @@ def outbox_relay():
     asyncio.run(run())
 
 
+@cli.command("backfill-user-profile-cache")
+@click.option("--batch-size", default=200, type=int, help="Tamaño de batch.")
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    help="Cuenta usuarios y eventos a emitir sin escribir al outbox.",
+)
+@click.option(
+    "--user-id",
+    "user_id_args",
+    multiple=True,
+    help="Limita el backfill a estos UUIDs (repetible). Si no se pasa, recorre toda la tabla.",
+)
+def backfill_user_profile_cache_cmd(
+    batch_size: int, dry_run: bool, user_id_args: tuple[str, ...],
+):
+    """Backfill: emite evt.auth.user_updated.v1 al outbox por cada auth_user.
+
+    El consumer en social procesa cada evento con UPSERT idempotente. Correr
+    el comando dos veces es seguro: el segundo intento choca con la
+    UNIQUE constraint del outbox y cuenta como skip.
+    """
+    import asyncio
+    import logging
+    from uuid import UUID
+
+    from auth_service.database import close_db, get_session, init_db
+    from auth_service.services.backfill import backfill_user_profile_cache
+
+    logging.basicConfig(
+        level=settings.log_level.upper(),
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+    logger = logging.getLogger("auth.backfill-user-profile-cache")
+
+    user_ids: list[UUID] | None = (
+        [UUID(s) for s in user_id_args] if user_id_args else None
+    )
+
+    async def run() -> None:
+        init_db()
+        try:
+            async with get_session() as session:
+                stats = await backfill_user_profile_cache(
+                    session,
+                    batch_size=batch_size,
+                    dry_run=dry_run,
+                    user_ids=user_ids,
+                )
+        finally:
+            await close_db()
+
+        mode = "DRY-RUN" if dry_run else "APPLY"
+        logger.info(
+            "[%s] users=%d emitted=%d skipped_duplicate=%d",
+            mode, stats.total_users, stats.emitted, stats.skipped_duplicate,
+        )
+        click.echo(
+            f"{mode}: users={stats.total_users} emitted={stats.emitted} "
+            f"skipped_duplicate={stats.skipped_duplicate}",
+        )
+
+    asyncio.run(run())
+
+
 @asynccontextmanager
 async def lifespan(app):
     """Gestionar ciclo de vida de la aplicación."""
