@@ -4,9 +4,24 @@ variables:
   SERVICE_PORT_DEV: "18008"
   SERVICE_HEALTH_PATH: /health
   PYTHON_VERSION: "3.12"
-  PACKAGES: "mtcg-common"
+  # Deps locales del pyproject (el repo de mtcg-events se llama "events")
+  PACKAGES: "mtcg-common mtcg-common-security events mtcg-nats-common"
 
 include:
   - project: '$CI_PROJECT_NAMESPACE/ci-templates'
     file: '/templates/microservice.yml'
     ref: master
+
+# Gates de deploy locales hasta el cutover (fase 3 de VIT-64): el template
+# todavía no trae el gate DEPLOY_PROD_ENABLED y sin esto un master verde
+# desplegaría en .101 (ocurrió en bff #82). Remover cuando ci-templates
+# incorpore el gate a nivel template.
+deploy:prod:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master" && $DEPLOY_PROD_ENABLED == "true"'
+      when: on_success
+
+deploy:dev:
+  rules:
+    - if: '$CI_COMMIT_BRANCH != "master" && $CI_COMMIT_BRANCH != null'
+      when: manual
