@@ -7,27 +7,35 @@ ARG PKGS=packages
 
 WORKDIR /app
 
-# Install runtime dependencies
+# Install runtime dependencies and build tools
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy shared packages source
-COPY ${PKGS}/mtcg-common/src/mtcg_common /app/mtcg_common/
-COPY ${PKGS}/mtcg-common-security/src/mtcg_common_security /app/mtcg_common_security/
-COPY ${PKGS}/events/src/mtcg_events /app/mtcg_events/
-COPY ${PKGS}/mtcg-nats-common/src/mtcg_nats_common /app/mtcg_nats_common/
+# Repos completos de los packages locales: pip necesita su pyproject.toml
+# para resolverlos como distribuciones (lección VIT-63: la lista manual de
+# pip divergía del pyproject — sqlalchemy sin [asyncio] crasheaba en prod).
+COPY ${PKGS}/mtcg-common /tmp/pkgs/mtcg-common/
+COPY ${PKGS}/mtcg-common-security /tmp/pkgs/mtcg-common-security/
+COPY ${PKGS}/events /tmp/pkgs/events/
+COPY ${PKGS}/mtcg-nats-common /tmp/pkgs/mtcg-nats-common/
 
-# Copy service source
-COPY ${SVC}/src/auth_service /app/auth_service/
+# Fuente del servicio en src-layout (lo exige [tool.setuptools.packages.find])
+COPY ${SVC}/pyproject.toml /app/pyproject.toml
+COPY ${SVC}/src/ /app/src/
 
-# Copy pyproject.toml for dependencies
-COPY ${SVC}/pyproject.toml /tmp/pyproject.toml
+# Deps desde los pyprojects: los mtcg-* se resuelven localmente y las
+# transitivas entran solas (sqlalchemy[asyncio] trae greenlet, uvicorn[standard],
+# python-dotenv, etc.). /app queda instalado en site-packages; PYTHONPATH
+# preserva la compat con los mounts de hot-reload de docker-compose.
+RUN pip install --no-cache-dir \
+    /tmp/pkgs/mtcg-common \
+    /tmp/pkgs/mtcg-common-security \
+    /tmp/pkgs/events \
+    /tmp/pkgs/mtcg-nats-common \
+    /app \
+    && rm -rf /tmp/pkgs
 
-# Install external dependencies only
-RUN pip install --no-cache-dir fastapi uvicorn sqlalchemy asyncpg nats-py pydantic pydantic-settings click httpx prometheus-client structlog pyjwt bcrypt python-multipart email-validator
-
-# Set PYTHONPATH
 ENV PYTHONPATH=/app
 
 # Create non-root user

@@ -23,6 +23,8 @@ dependencies = [
     "pyjwt>=2.8.0",
     "bcrypt>=4.0.0",
     "python-multipart>=0.0.9",
+    # runtime: lo importan services/email_service.py (provider Resend) y el CLI health
+    "httpx>=0.25.0",
 ]
 
 [project.optional-dependencies]
@@ -31,7 +33,6 @@ dev = [
     "pytest-asyncio>=0.21.0",
     "pytest-cov",
     "ruff>=0.1.0",
-    "httpx>=0.25.0",
 ]
 
 [project.scripts]
