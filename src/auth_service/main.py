@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 import click
 import uvicorn
+from mtcg_common.security.url_redaction import redact_url
 
 from auth_service.config import get_settings
 
@@ -78,7 +79,7 @@ def outbox_relay():
         signal.signal(signal.SIGINT, _shutdown)
         signal.signal(signal.SIGTERM, _shutdown)
 
-        logger.info("Iniciando auth outbox-relay (nats=%s)", settings.nats_url)
+        logger.info("Iniciando auth outbox-relay (nats=%s)", redact_url(settings.nats_url))
         try:
             await relay.start()
             while True:
